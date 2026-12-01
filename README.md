@@ -4,8 +4,8 @@ A refactored ASP.NET Core chat room application for the Software Engineering leg
 
 ## Student details
 
-- Name: [Your name]
-- Class: [Your class]
+- Name: Martin
+- Class: 12g
 
 Replace these two values before submitting the repository.
 
