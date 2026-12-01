@@ -1,6 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
-using ChatRoom.Data;
+using ChatRoom.Services.Models.ChatRoom;
 
 namespace ChatRoom.WebApp.Models.ChatRoom
 {
@@ -10,6 +10,6 @@ namespace ChatRoom.WebApp.Models.ChatRoom
 
         public string RoomName { get; set; }
 
-        public ICollection<ChatUser> Users { get; set; }
+        public IReadOnlyList<UserModel> Users { get; set; } = new List<UserModel>();
     }
 }

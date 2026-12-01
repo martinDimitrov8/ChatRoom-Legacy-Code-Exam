@@ -1,4 +1,6 @@
-﻿using ChatRoom.Data;
+using ChatRoom.Data;
+using ChatRoom.Services;
+using ChatRoom.Services.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -23,18 +25,27 @@ builder.Services
     })
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
-// Add services to the container
-builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IHomeService, HomeService>();
+builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IUserService, UserService>();
+
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await dbContext.Database.EnsureCreatedAsync();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
-    app.UseMigrationsEndPoint();
+
 }
 else
 {
@@ -44,9 +55,7 @@ else
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseAuthentication();
 app.UseAuthorization();
 

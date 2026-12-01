@@ -1,50 +1,59 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChatRoom.Data
 {
     public class ApplicationDbContext : IdentityDbContext<ChatUser>
     {
-        private bool seedDb = true;
+        private readonly bool seedDb;
 
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, bool seedDb = true)
             : base(options)
         {
             this.seedDb = seedDb;
-            this.Database.EnsureCreated();
         }
 
-        public DbSet<ChatRoom> ChatRooms { get; set; }
+        public DbSet<ChatRoom> ChatRooms { get; set; } = null!;
 
-        public DbSet<Message> Messages { get; set; }
+        public DbSet<Message> Messages { get; set; } = null!;
 
-        public DbSet<ChatRoomUser> ChatRoomsUsers { get; set; }
+        public DbSet<ChatRoomUser> ChatRoomsUsers { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
+            base.OnModelCreating(builder);
+
             builder.Entity<ChatRoomUser>()
-                .HasKey(cu => new { cu.ChatRoomId, UserId = cu.ChatUserId });
+                .HasKey(member => new { member.ChatRoomId, member.ChatUserId });
 
-            builder
-                .Entity<ChatRoom>()
-                .HasOne(r => r.Owner)
-                .WithMany(u => u.IsOwnerOf)
-                .HasForeignKey(t => t.OwnerId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            builder
-                .Entity<Message>()
-                .HasOne(t => t.ChatRoom)
-                .WithMany(b => b.Messages)
-                .HasForeignKey(t => t.ChatRoomId)
+            builder.Entity<ChatRoomUser>()
+                .HasOne<ChatRoom>()
+                .WithMany(room => room.Members)
+                .HasForeignKey(member => member.ChatRoomId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            if (seedDb)
+            builder.Entity<ChatRoomUser>()
+                .HasOne(member => member.ChatUser)
+                .WithMany(user => user.IsMemberOf)
+                .HasForeignKey(member => member.ChatUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ChatRoom>()
+                .HasOne(room => room.Owner)
+                .WithMany(user => user.IsOwnerOf)
+                .HasForeignKey(room => room.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Message>()
+                .HasOne(message => message.ChatRoom)
+                .WithMany(room => room.Messages)
+                .HasForeignKey(message => message.ChatRoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            if (this.seedDb)
             {
                 ChatRoomSeed.SeedDatabase(builder);
             }
-
-            base.OnModelCreating(builder);
         }
     }
 }

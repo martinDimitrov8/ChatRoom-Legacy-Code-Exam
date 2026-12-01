@@ -1,7 +1,7 @@
-﻿using System.Linq;
-using System.Security.Claims;
+using System.Linq;
+using System.Threading.Tasks;
 
-using ChatRoom.Data;
+using ChatRoom.Services.Contracts;
 using ChatRoom.WebApp.Claims;
 using ChatRoom.WebApp.Models.Message;
 
@@ -14,15 +14,19 @@ namespace ChatRoom.WebApp.Controllers
     [Authorize]
     public class MessagesController : Controller
     {
-        private readonly ApplicationDbContext dbContext;
+        private readonly IChatService chatService;
+        private readonly IUserService userService;
+        private readonly IMessageService messageService;
 
-        public MessagesController(ApplicationDbContext context)
+        public MessagesController(IChatService chatService, IUserService userService, IMessageService messageService)
         {
-            this.dbContext = context;
+            this.chatService = chatService;
+            this.userService = userService;
+            this.messageService = messageService;
         }
 
         [HttpPost]
-        public IActionResult Create(int chatRoomId, MessageFormModel model)
+        public async Task<IActionResult> Create(int chatRoomId, MessageFormModel model)
         {
             if (!this.ModelState.IsValid)
             {
@@ -34,15 +38,22 @@ namespace ChatRoom.WebApp.Controllers
                 return this.RedirectToAction("Details", "ChatRoom", new { id = chatRoomId });
             }
 
-            Message message = new Message
+            var room = await this.chatService.GetChatRoomAsync(chatRoomId);
+            if (room == null)
             {
-                Content = model.NewMessage,
-                ChatRoomId = chatRoomId,
-                OwnerId = this.User.Id()
-            };
+                return this.NotFound();
+            }
 
-            this.dbContext.Messages.Add(message);
-            this.dbContext.SaveChanges();
+            var userId = this.User.Id();
+            if (!await this.userService.IsRoomMemberAsync(chatRoomId, userId))
+            {
+                return this.Unauthorized();
+            }
+
+            if (!await this.messageService.CreateMessageAsync(model.NewMessage, chatRoomId, userId))
+            {
+                return this.BadRequest();
+            }
 
             return this.RedirectToAction("Details", "ChatRoom", new { id = chatRoomId });
         }

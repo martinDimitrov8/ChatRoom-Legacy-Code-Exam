@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -10,6 +10,9 @@ namespace ChatRoom.Data
     {
         public ChatRoom()
         {
+            this.Name = string.Empty;
+            this.OwnerId = string.Empty;
+            this.Owner = null!;
             this.Members = new HashSet<ChatRoomUser>();
             this.Messages = new HashSet<Message>();
         }
